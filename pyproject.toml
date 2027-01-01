@@ -18,7 +18,7 @@ keywords = ["risk", "stress testing", "optimal transport", "Wasserstein", "CVaR"
 otstress = "otstress.cli:main"
 
 [project.optional-dependencies]
-test = ["pytest>=8", "cvxpy>=1.5", "scipy>=1.11"]
+test = ["pytest>=8", "pytest-xdist>=3.5", "cvxpy>=1.5", "highspy>=1.7", "scipy>=1.11"]
 dev = ["ruff>=0.6"]
 
 [tool.scikit-build]
