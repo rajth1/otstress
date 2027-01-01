@@ -1,0 +1,48 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.13"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "otstress"
+version = "0.1.0"
+description = "Stress-test a portfolio with optimal transport: worst-case tail loss and reverse stress tests"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Raj Thakur" }]
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "pandas>=2.1", "matplotlib>=3.8"]
+keywords = ["risk", "stress testing", "optimal transport", "Wasserstein", "CVaR"]
+
+[project.scripts]
+otstress = "otstress.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest>=8", "cvxpy>=1.5", "scipy>=1.11"]
+dev = ["ruff>=0.6"]
+
+[tool.scikit-build]
+minimum-version = "0.10"
+cmake.version = ">=3.20"
+wheel.packages = ["src/otstress"]
+sdist.include = ["cpp/*"]
+sdist.exclude = ["data/private", "BRIEF.md", ".github"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: long simulation, not run on every push"]
+addopts = "-m 'not slow'"
+
+[tool.cibuildwheel]
+build = "cp311-* cp312-* cp313-* cp314-*"
+skip = "*-musllinux_* *-win32 *-manylinux_i686"
+test-requires = ["pytest"]
+test-command = "pytest -q {project}/tests"
