@@ -1,0 +1,15 @@
+# Exported bank prices stay local
+data/private/
+__pycache__/
+# Planning notes, not for the public repo
+BRIEF.md
+.venv/
+build/
+dist/
+wheelhouse/
+*.egg-info/
+*.so
+.pytest_cache/
+.ruff_cache/
+/out/
+/site/
