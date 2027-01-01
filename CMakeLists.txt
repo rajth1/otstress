@@ -11,7 +11,7 @@ option(OTSTRESS_SANITIZE "Build with address and undefined-behaviour sanitizers"
 set(PYBIND11_FINDPYTHON ON)
 find_package(pybind11 CONFIG REQUIRED)
 
-pybind11_add_module(_core cpp/bindings.cpp cpp/solver.cpp)
+pybind11_add_module(_core cpp/bindings.cpp cpp/solver.cpp cpp/bootstrap.cpp)
 
 if(MSVC)
   target_compile_options(_core PRIVATE /W4)
