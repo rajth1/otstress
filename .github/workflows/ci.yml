@@ -18,9 +18,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "3.14" }
-      - run: pip install ruff mkdocs-material
+      - run: pip install ruff zensical
       - run: ruff check . && ruff format --check .
-      - run: mkdocs build --strict
+      - run: zensical build --strict
 
   test:
     runs-on: ubuntu-latest

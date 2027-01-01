@@ -8,7 +8,7 @@ from otstress import StressTest
 
 
 def random_problem(rng, n=None, d=None, p=None):
-    """A problem with a mix of the awkward cases in BRIEF section 6.2."""
+    """A problem with a mix of awkward cases: shorts, ties, zero weights, infinite bounds."""
     n = n or int(rng.choice([1, 2, 7, 20, 53]))
     d = d or int(rng.integers(1, 6))
     X = rng.normal(0, 0.03, (n, d)).clip(-0.5, 0.5)
