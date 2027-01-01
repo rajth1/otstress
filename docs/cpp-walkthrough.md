@@ -47,7 +47,7 @@ The breach search calls `solve` in a second bisection, this time over the radius
 - **Counts instead of resampled data.** The bootstrap sorts the losses once. Each resample only counts
   how often each rank was drawn, then walks down from the worst.
 
-## Five interview questions
+## Questions and answers
 
 **1. Why bisection and not a general optimiser?**
 The problem has `n(d + 1)` unknowns, but its dual has one, the price `mu`. The cost falls as the price

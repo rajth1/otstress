@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "benchmarks"))
 
 
 def estimate(losses, beta):
-    """CVaR and standard error, straight from BRIEF section 5.7."""
+    """CVaR and standard error, straight from section 7 of the maths note."""
     n = len(losses)
     worst_first = np.sort(losses)[::-1]
     size = n * beta
@@ -72,7 +72,7 @@ def test_calibration_stops_when_the_tail_has_no_variation():
         calibrate(flat)
 
 
-# Nominal 90% coverage from BRIEF section 5.7, and the simulations behind it.
+# Coverage at a nominal 90% from an earlier, smaller study, and its simulations.
 TABLE = {
     "normal-250": (0.836, 0.887, 700),
     "t4-250": (0.773, 0.857, 700),

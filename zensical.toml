@@ -1,0 +1,39 @@
+# Docs site. Build it with `zensical build`, or preview it with `zensical serve`.
+[project]
+site_name = "otstress"
+site_description = "Stress-test a portfolio with optimal transport"
+nav = [
+  { "Home" = "index.md" },
+  { "User guide" = "guide.md" },
+  { "NEPSE example" = "nepse-example.md" },
+  { "Maths note" = "maths.md" },
+  { "C++ walkthrough" = "cpp-walkthrough.md" },
+  { "Benchmarks" = "benchmarks.md" },
+]
+extra_javascript = [
+  "javascripts/mathjax.js",
+  "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js",
+]
+
+[project.theme]
+language = "en"
+features = ["content.code.copy", "navigation.footer", "navigation.top"]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+tables = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.highlight = {}
+pymdownx.superfences = {}

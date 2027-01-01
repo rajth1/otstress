@@ -13,3 +13,4 @@ wheelhouse/
 .ruff_cache/
 /out/
 /site/
+.cache/

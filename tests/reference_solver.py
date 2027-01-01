@@ -1,6 +1,6 @@
 """Slow, plain NumPy reference for worst-case CVaR over a Wasserstein ball.
 
-Used only to check the C++ solver. See BRIEF.md section 5 for the maths.
+Used only to check the C++ solver. See docs/maths.md for the maths.
 p=1 pairs with the scaled L1 ground norm, p=2 with the scaled L2 ground norm.
 """
 
