@@ -68,8 +68,8 @@ def test_properties(p):
         radii = np.concatenate([[0], np.geomspace(1e-5, 2, 25)])
         values = st.sweep(radii)
         assert (np.diff(values) >= -slack).all()
-        formula = [st.worst(e).uncapped_cvar for e in radii]
-        assert (values <= np.array(formula) + slack).all()
+        formula = st.cvar + radii * c["beta"] ** (-1 / p) * st.dual_norm
+        assert (values <= formula + slack).all()
         # Tighter bounds never raise the result.
         tight = dict(
             c, lower=(c["lower"] + c["X"].min(0)) / 2, upper=(c["upper"] + c["X"].max(0)) / 2
