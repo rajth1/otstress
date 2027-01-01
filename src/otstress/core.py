@@ -59,6 +59,12 @@ class WorstCase:
     transport_cost: float  # at most epsilon ** p
     scenarios: pd.DataFrame = field(repr=False)
     contributions: pd.Series = field(repr=False)
+    average_moves: pd.Series = field(repr=False)  # extra return per asset, tail average
+
+    @property
+    def bounds_bind(self) -> bool:
+        """True if the bounds on returns keep the loss below the plain formula."""
+        return self.uncapped_cvar - self.cvar > 1e-9 * max(1, abs(self.cvar))
 
 
 @dataclass
@@ -200,6 +206,11 @@ class StressTest:
             transport_cost=solution["cost"],
             scenarios=scenarios,
             contributions=pd.Series(share, index=self.symbols, name="contribution"),
+            average_moves=pd.Series(
+                -np.sign(self.weights) * (solution["q"] @ solution["t"]) / self.beta + 0.0,
+                index=self.symbols,
+                name="average_move",
+            ),
         )
 
     def sweep(self, radii) -> np.ndarray:
@@ -218,6 +229,40 @@ class StressTest:
         if self.p == 1:
             return None
         return self.volatility + epsilon * self.dual_norm
+
+    # --------------------------------------------------- reverse stress test
+
+    def breach(self, limit: float) -> Breach:
+        """Smallest radius at which the worst-case CVaR reaches `limit`."""
+        if not math.isfinite(limit):
+            raise InputError("the CVaR limit must be a finite number")
+        status, epsilon = self._solver.breach(limit)
+        return Breach(limit=float(limit), status=status, epsilon=epsilon)
+
+    def explain(self, worst: WorstCase) -> str:
+        """Say what the radius means in terms of moves on the tail days."""
+        tail = f"the tail days (the worst {100 * self.beta:.4g}% of probability)"
+        moves = worst.average_moves
+        moved = moves[moves != 0]
+        if worst.status == "nominal" or moved.empty:
+            return "Nothing moves: the data is used as it is."
+        direction = "falls" if (moved < 0).all() else "rises" if (moved > 0).all() else "moves"
+        size = moved.abs()
+        if len(moved) == len(moves) and size.max() - size.min() <= 0.005 * size.max():
+            noun = "every asset" if len(moves) > 1 else "the asset"
+            text = f"On {tail}, {noun} {direction} {_points(size.mean())} further on average."
+        else:
+            largest = size.sort_values(ascending=False, kind="stable").index[:3]
+            listed = ", ".join(f"{s} {_points(moves[s], signed=True)}" for s in largest)
+            text = (
+                f"On {tail}, {len(moved)} of {len(moves)} assets move. "
+                f"Largest average extra moves: {listed}."
+            )
+        if worst.status == "saturated":
+            text += " Every position is at its bound, so a larger radius changes nothing."
+        elif worst.bounds_bind:
+            text += " Bounds on returns limit some of the moves."
+        return text
 
     # --------------------------------------------------------------- helpers
 
@@ -254,3 +299,27 @@ class StressTest:
 
 def _label(label) -> str:
     return label.date().isoformat() if isinstance(label, pd.Timestamp) else f"row {label}"
+
+
+def _points(value: float, signed: bool = False) -> str:
+    return f"{100 * value:{'+' if signed else ''}.3g} percentage points"
+
+
+def compare(returns, portfolios: dict, radii, *, limit: float | None = None, **settings):
+    """Worst-case CVaR of several portfolios inside the same Wasserstein balls.
+
+    Returns a table with one row per radius and one column per portfolio, and
+    the breach of `limit` for each portfolio (None without a limit).
+    """
+    if not portfolios:
+        raise InputError("there are no portfolios to compare")
+    tests = {name: StressTest(returns, w, **settings) for name, w in portfolios.items()}
+    radii = np.asarray(radii, dtype=float).ravel()
+    table = pd.DataFrame(
+        {name: test.sweep(radii) for name, test in tests.items()},
+        index=pd.Index(radii, name="radius"),
+    )
+    breaches = None
+    if limit is not None:
+        breaches = {name: test.breach(limit) for name, test in tests.items()}
+    return table, breaches
