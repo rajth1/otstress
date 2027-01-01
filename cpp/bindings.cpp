@@ -5,10 +5,13 @@
 #include <pybind11/stl.h>
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
+#include "bootstrap.hpp"
 #include "solver.hpp"
 
 namespace py = pybind11;
@@ -84,6 +87,41 @@ PYBIND11_MODULE(_core, m) {
     m.def(
         "cvar", [](const Array& losses, double beta) { return otstress::cvar(view(losses), beta); },
         py::arg("losses"), py::arg("beta"));
+
+    m.def(
+        "bootstrap_cvar",
+        [](const Array& losses, double beta, std::size_t resamples, double mean_block,
+           std::uint64_t seed) {
+            otstress::BootstrapResult result;
+            {
+                py::gil_scoped_release release;
+                result = otstress::bootstrap_cvar(view(losses), beta, resamples, mean_block, seed);
+            }
+            py::dict out;
+            out["sample_cvar"] = result.sample.cvar;
+            out["sample_se"] = result.sample.standard_error;
+            out["cvar"] = to_numpy(result.cvar);
+            out["statistic"] = to_numpy(result.statistic);
+            out["discarded"] = result.discarded;
+            return out;
+        },
+        py::arg("losses"), py::arg("beta"), py::arg("resamples"), py::arg("mean_block"),
+        py::arg("seed"));
+
+    // The days behind each resample, so that tests can repeat the sums.
+    m.def(
+        "bootstrap_days",
+        [](std::size_t n, std::size_t resamples, double mean_block, std::uint64_t seed) {
+            otstress::StationaryResampler resampler(n, mean_block, seed);
+            std::vector<std::vector<std::size_t>> days(resamples, std::vector<std::size_t>(n));
+            for (auto& resample : days) {
+                for (std::size_t i = 0; i < n; ++i) {
+                    resample[i] = resampler.next(i == 0);
+                }
+            }
+            return days;
+        },
+        py::arg("n"), py::arg("resamples"), py::arg("mean_block"), py::arg("seed"));
 
     py::class_<PySolver>(m, "Solver")
         .def(py::init<Array, Array, Array, Array, Array, double, int>(), py::arg("returns"),

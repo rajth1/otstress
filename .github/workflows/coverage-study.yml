@@ -1,0 +1,20 @@
+# The coverage table of section 7 of the maths note. Slow, so it runs only on
+# request and before a release.
+name: Coverage study
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  coverage-study:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14" }
+      - run: pip install ".[test]"
+      - run: pytest -q -m slow -n auto

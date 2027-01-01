@@ -82,6 +82,7 @@ def test_readable_output_states_the_settings(files, capsys):
         ["breach", *base, "--limit", "0.06"],
         ["scenarios", *base, "--radius", "0.01", "--out", files / "s.csv"],
         ["compare", *base, "--limit", "0.06"],
+        ["calibrate", *base],
     ):
         code, out, _ = run(capsys, *command)
         assert code == 0
@@ -114,6 +115,17 @@ def test_compare(files, capsys):
     assert answer["breach"]["w2"]["status"] == "reached"
 
 
+def test_calibrate(files, capsys):
+    args = ["calibrate", files / "r.csv", "--equal-weights"]
+    answer = json.loads(run(capsys, *args, "--json")[1])
+    assert answer["suggested_radius"] > 0 and answer["mean_block"] == 4
+    assert json.loads(run(capsys, *args, "--json")[1]) == answer
+    _, out, _ = run(capsys, *args)
+    # The limitation is always next to the number, and nothing is promised.
+    assert "approximate and tends to be too small" in out
+    assert "guarantee" not in out
+
+
 def test_warning_when_weights_do_not_sum_to_one(files, capsys):
     (files / "half.csv").write_text("symbol,weight\nAAA,0.5\nBBB,0\nCCC,0\n")
     code, _, err = run(
@@ -135,6 +147,11 @@ def test_warning_when_weights_do_not_sum_to_one(files, capsys):
         (["scenarios", "--equal-weights", "--limit", "2"], "cannot be reached"),
         (["compare", "--equal-weights", "--radii", "a,b"], "comma-separated"),
         (["compare"], "give the portfolios"),
+        (["calibrate", "--equal-weights", "--level", "90"], "level"),
+        (["calibrate", "--equal-weights", "--resamples", "5"], "100 resamples"),
+        (["calibrate", "--equal-weights", "--block", "0"], "block"),
+        (["calibrate", "--equal-weights", "--seed", "-1"], "seed"),
+        (["calibrate", "--equal-weights", "--confidence", "0.999"], "cannot be calibrated"),
     ],
 )
 def test_bad_input(files, capsys, args, message):

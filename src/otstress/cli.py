@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import __version__, core, data
+from .calibrate import LIMITATION, calibrate
 from .errors import InputError
 
 DEFAULT_RADII = "0,0.0025,0.005,0.01,0.02,0.03"
@@ -245,6 +246,60 @@ def _run_breach(args) -> int:
     return 0
 
 
+def _add_calibrate(commands) -> None:
+    p = commands.add_parser("calibrate", help="suggest a radius by resampling")
+    _add_portfolio(p)
+    p.add_argument(
+        "--level", type=float, default=0.9, help="nominal level of the CVaR bound, default 0.9"
+    )
+    p.add_argument("--resamples", type=int, default=2000)
+    p.add_argument("--block", type=int, help="mean block length, default n^(1/3)")
+    p.add_argument("--seed", type=int, default=1)
+    p.set_defaults(run=_run_calibrate)
+
+
+def _run_calibrate(args) -> int:
+    returns, weights = _load(args)
+    test = core.StressTest(returns, weights, **_settings(args))
+    found = calibrate(
+        test, level=args.level, resamples=args.resamples, mean_block=args.block, seed=args.seed
+    )
+    worst = test.worst(found.epsilon) if math.isfinite(found.epsilon) else None
+    if args.json:
+        _print_json(
+            {
+                "settings": _describe(test),
+                "suggested_radius": _finite(found.epsilon),
+                "status": found.status,
+                "cvar": found.cvar,
+                "cvar_upper_bound": found.cvar_upper,
+                "standard_error": found.standard_error,
+                "nominal_level": found.level,
+                "resamples": found.resamples,
+                "discarded": found.discarded,
+                "mean_block": found.mean_block,
+                "seed": found.seed,
+                "explanation": test.explain(worst) if worst else None,
+                "limitation": LIMITATION,
+            }
+        )
+        return 0
+    print(_settings_line(args, test))
+    print(
+        f"Stationary bootstrap: {found.resamples} resamples, mean block {found.mean_block}, "
+        f"seed {found.seed}, {found.discarded} discarded\n"
+    )
+    print(f"CVaR of the data: {_percent(found.cvar)}")
+    print(f"Approximate upper bound, nominal {found.level:.4g}: {_percent(found.cvar_upper)}")
+    if worst:
+        print(f"Suggested radius: {found.epsilon:.6g}")
+        print(test.explain(worst))
+    else:
+        print("No radius reaches that bound, because of the limits on returns.")
+    print(f"\nLimitation: {LIMITATION}")
+    return 0
+
+
 def _add_scenarios(commands) -> None:
     p = commands.add_parser("scenarios", help="write the shifted scenarios and each stock's share")
     _add_portfolio(p)
@@ -399,7 +454,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="otstress", description=__doc__)
     parser.add_argument("--version", action="version", version=f"otstress {__version__}")
     commands = parser.add_subparsers(title="commands", required=True, metavar="COMMAND")
-    for add in (_add_prepare, _add_worst, _add_breach, _add_scenarios, _add_compare):
+    for add in (
+        _add_prepare,
+        _add_calibrate,
+        _add_worst,
+        _add_breach,
+        _add_scenarios,
+        _add_compare,
+    ):
         add(commands)
     return parser
 
