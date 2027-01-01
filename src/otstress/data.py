@@ -382,6 +382,23 @@ def write_json(content: dict, path: str | Path) -> None:
         f.write("\n")
 
 
+def read_quality(path: str | Path, returns: pd.DataFrame) -> dict:
+    """Read a quality report and check that it describes these returns."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            quality = json.load(f)
+        matches = (
+            quality["symbols"] == [str(c) for c in returns.columns]
+            and quality["returns_per_symbol"] == len(returns)
+            and quality["last_return"] == _iso(returns.index[-1])
+        )
+    except (KeyError, TypeError, ValueError):
+        raise InputError(f"{path}: not a quality report written by `otstress prepare`") from None
+    if not matches:
+        raise InputError(f"{path}: this quality report belongs to different returns")
+    return quality
+
+
 def quality_summary(quality: dict, limit: int = 10) -> str:
     """A short readable version of the quality report."""
 

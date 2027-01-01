@@ -14,19 +14,23 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "pandas>=2.1", "matplotlib>=3.8"]
 keywords = ["risk", "stress testing", "optimal transport", "Wasserstein", "CVaR"]
 
+[project.urls]
+Source = "https://github.com/rajth1/otstress"
+
 [project.scripts]
 otstress = "otstress.cli:main"
 
 [project.optional-dependencies]
 test = ["pytest>=8", "pytest-xdist>=3.5", "cvxpy>=1.5", "highspy>=1.7", "scipy>=1.11"]
 dev = ["ruff>=0.6"]
+docs = ["mkdocs-material>=9.5"]
 
 [tool.scikit-build]
 minimum-version = "0.10"
 cmake.version = ">=3.20"
 wheel.packages = ["src/otstress"]
 sdist.include = ["cpp/*"]
-sdist.exclude = ["data/private", "BRIEF.md", ".github"]
+sdist.exclude = ["data/private", "BRIEF.md", ".github", "build", "site"]
 
 [tool.ruff]
 line-length = 100

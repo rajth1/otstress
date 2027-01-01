@@ -1,0 +1,25 @@
+site_name: otstress
+site_description: Stress-test a portfolio with optimal transport
+theme:
+  name: material
+  features: [navigation.sections, content.code.copy]
+nav:
+  - Home: index.md
+  - User guide: guide.md
+  - NEPSE example: nepse-example.md
+  - Maths note: maths.md
+  - C++ walkthrough: cpp-walkthrough.md
+  - Benchmarks: benchmarks.md
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.arithmatex:
+      generic: true
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+validation:
+  links:
+    anchors: warn
