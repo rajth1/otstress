@@ -37,6 +37,20 @@ def test_already_breached_and_unreachable():
     assert beyond.status == "unreachable" and beyond.epsilon == math.inf
 
 
+@pytest.mark.parametrize("p", [1, 2])
+def test_limit_equal_to_the_largest_loss_up_to_rounding(p):
+    # Every stock can lose 100%, so an equal-weight portfolio can too, even
+    # though 1/d added d times may come out just below 1.
+    for d in range(1, 40):
+        X = np.random.default_rng(d).normal(0, 0.01, (30, d))
+        st = StressTest(X, np.full(d, 1 / d), p=p)
+        for limit in (1.0, np.nextafter(st.corner_loss, 2), np.nextafter(st.corner_loss, 0)):
+            breach = st.breach(limit)
+            assert breach.status == "reached"
+            assert abs(st.worst(breach.epsilon).cvar - limit) <= 1e-9
+        assert st.breach(1 + 1e-9).status == "unreachable"
+
+
 def test_zero_weights():
     st = StressTest([[0.01], [-0.04]], [0.0])
     assert st.breach(0.1).status == "unreachable"
