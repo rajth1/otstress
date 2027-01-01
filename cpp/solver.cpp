@@ -383,15 +383,21 @@ Breach Solver::breach(double limit) {
     if (plain_cvar_ >= limit) {
         return {BreachStatus::already_breached, 0.0};
     }
-    if (corner_loss_ < limit) {
+    // The corner loss is a sum with rounding errors. Losing everything may come
+    // out as 0.9999999999999999, which must still reach a limit of 1.
+    const double close = 1e-13 * std::max(1.0, std::abs(limit));
+    if (corner_loss_ < limit - close) {
         return {BreachStatus::unreachable, infinity};
     }
-    const double close = 1e-13 * std::max(1.0, std::abs(limit));
 
     // Bounds only make the loss smaller, so the uncapped radius is a lower
     // bound. It is the exact answer when no bound binds.
     double low = uncapped_breach(limit);
-    const auto reaches = [&](double eps) { return solve(eps).value >= limit - close; };
+    // A saturated solve sits in the corner, which reaches the limit (see above).
+    const auto reaches = [&](double eps) {
+        const WorstCase worst = solve(eps);
+        return worst.status == SolveStatus::saturated || worst.value >= limit - close;
+    };
     if (reaches(low)) {
         return {BreachStatus::reached, low};
     }
