@@ -20,7 +20,7 @@ NOT_UNIQUE_NOTE = (
     "Other scenarios and stock shares can give the same CVaR."
 )
 VOLATILITY_P1_REASON = (
-    "not available for p = 1: a tiny probability can move very far, so the "
+    "not available for p = 1: without bounds a tiny probability can move very far, so the "
     "worst-case volatility is infinite"
 )
 VOLATILITY_BOUND_NOTE = (

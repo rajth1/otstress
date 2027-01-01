@@ -14,6 +14,7 @@ import pandas as pd
 from . import __version__, core, data
 from .calibrate import LIMITATION, calibrate
 from .errors import InputError
+from .report import build_report
 
 DEFAULT_RADII = "0,0.0025,0.005,0.01,0.02,0.03"
 
@@ -143,7 +144,8 @@ def _settings_line(args, test: core.StressTest) -> str:
     cap = "none" if args.cap is None else f"{args.cap:.4g}"
     scale = "unit scales" if args.scale == "unit" else "volatility scales"
     return (
-        f"{len(test.returns)} scenarios, {len(test.symbols)} assets. "
+        f"{len(test.returns)} scenarios, {len(test.symbols)} asset"
+        f"{'s' if len(test.symbols) != 1 else ''}. "
         f"CVaR level {args.confidence:g} (beta = {test.beta:g}), p = {test.p}, {scale}, "
         f"return floor {floor}, cap {cap}"
     )
@@ -450,6 +452,38 @@ def _run_compare(args) -> int:
     return 0
 
 
+def _add_report(commands) -> None:
+    p = commands.add_parser("report", help="write an HTML report with charts")
+    _add_portfolio(p)
+    p.add_argument("--limit", type=float, required=True, help="CVaR limit, 0.05 for a 5%% loss")
+    p.add_argument("--radius", type=float, help="radius shown in detail, default the breach radius")
+    p.add_argument(
+        "--quality", help="quality report from prepare, default the one next to the returns"
+    )
+    p.add_argument("--title", default="Portfolio stress test")
+    p.add_argument("--seed", type=int, default=1, help="seed for the suggested radius")
+    p.add_argument("--out", default="report.html")
+    p.set_defaults(run=_run_report)
+
+
+def _run_report(args) -> int:
+    returns, weights = _load(args)
+    beside = Path(args.returns).with_suffix(".quality.json")
+    quality_path = args.quality or (beside if beside.exists() else None)
+    quality = data.read_quality(quality_path, returns) if quality_path else None
+    test = core.StressTest(returns, weights, **_settings(args))
+    page = build_report(
+        test, args.limit, radius=args.radius, quality=quality, title=args.title, seed=args.seed
+    )
+    Path(args.out).write_text(page, encoding="utf-8")
+    if args.json:
+        _print_json({"settings": _describe(test), "limit": args.limit, "report": args.out})
+    else:
+        print(_settings_line(args, test))
+        print(f"Wrote {args.out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="otstress", description=__doc__)
     parser.add_argument("--version", action="version", version=f"otstress {__version__}")
@@ -461,6 +495,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_breach,
         _add_scenarios,
         _add_compare,
+        _add_report,
     ):
         add(commands)
     return parser
